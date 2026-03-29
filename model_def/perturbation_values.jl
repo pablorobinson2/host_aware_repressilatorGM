@@ -1,4 +1,4 @@
-function single_gene_perturbations(; param_to_perturb::String, range_to_perturb::Tuple, range_size::Int, time_range::Tuple = (0, 1e5))
+function single_gene_perturbations(; param_to_perturb::String, range_to_perturb::Tuple, range_size::Int, time_range::Tuple = (0,1e3))
 
     # organize perturbation related info in a dictionary
     perturb_info = Dict(
@@ -18,11 +18,12 @@ function single_gene_perturbations(; param_to_perturb::String, range_to_perturb:
     solver_info = Dict(
         "solver_option" => Rodas4(),
         "jacobian_opt"  => true,
-        "max_iters"      => 1e5,
+        "max_iters"      => 1e7,
         "progress"      => false,
         "abstol"        => 1e-8,
         "reltol"        => 1e-8,
-        "isoutofdomain" => (m,p,t) -> any(x->x<0, m)
+        "isoutofdomain" => (m,p,t) -> any(x->x<0, m),
+        "n_save_points" => 1000
     )
 
     return perturb_info, model_info, solver_info
@@ -30,7 +31,7 @@ end
 
 function repressilator_perturbations()
     # time to integrate the system
-    time_integr = (0, 1e5)
+    time_integr = (0, 1e3)
 
     # use common keys for parameters and respective ranges
 
@@ -44,7 +45,7 @@ function repressilator_perturbations()
                                 "binding_rate"      => (-2, 0),
                                 #"unbinding_rate"   => (-4, -2)
                                 ),
-        "range_size" => 5
+        "range_size" => 80
     )
 
     # dictionary for ODESystem-related info
@@ -63,7 +64,8 @@ function repressilator_perturbations()
         "progress"      => false,
         "abstol"        => 1e-8,
         "reltol"        => 1e-8,
-        "isoutofdomain" => (m,p,t) -> any(x->x<0, m)
+        "isoutofdomain" => (m,p,t) -> any(x->x<0, m),
+        "n_save_points" => 1000
     )
 
     return time_integr, perturb_info, model_info, solver_info
@@ -92,6 +94,9 @@ function perturb_one_param!(; perturb_info::Dict, model_info::Dict, solver_info:
                               model_info["integr_time"], 
                               Main.GrowthModels._format(model_info["model_parameters"]); 
                               jac=solver_info["jacobian_opt"]);
+
+            t_end = model_info["integr_time"][2]  # 
+            save_times = range(0, t_end, length=solver_info["n_save_points"])
             # call to solver
             sol = solve(prob, 
                         solver_info["solver_option"], 
@@ -99,7 +104,9 @@ function perturb_one_param!(; perturb_info::Dict, model_info::Dict, solver_info:
                         reltol=solver_info["reltol"], 
                         maxiters=solver_info["max_iters"], 
                         progress=solver_info["progress"], 
-                        isoutofdomain = solver_info["isoutofdomain"]);
+                        isoutofdomain = solver_info["isoutofdomain"],
+                        saveat = save_times);
+
 
             # map species to solutions
             species_to_solutions = (Main.GrowthModels.map_trajectories(model_info["model_name"], sol))

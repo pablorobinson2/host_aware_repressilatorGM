@@ -385,13 +385,16 @@ function perturb_multi_single_params!(; perturb_info::Dict, model_info::Dict, so
                               Main.GrowthModels._format(model_info["model_parameters"]); 
                               jac=solver_info["jacobian_opt"]);
             # call to solver
+            t_end = model_info["integr_time"][2]
+            save_times = range(0, t_end, length=solver_info["n_save_points"])
             sol = solve(prob, 
                         solver_info["solver_option"], 
                         abstol=solver_info["abstol"],
                         reltol=solver_info["reltol"], 
                         maxiters=solver_info["max_iters"], 
                         progress=solver_info["progress"], 
-                        isoutofdomain = solver_info["isoutofdomain"]);
+                        isoutofdomain = solver_info["isoutofdomain"], 
+                        saveat=save_times);
 
             # map species to solutions
             species_to_solutions = (Main.GrowthModels.map_trajectories(model_info["model_name"], sol))
@@ -432,6 +435,9 @@ function perturb_multi_params!(; perturb_info::Dict, model_info::Dict, solver_in
                           model_info["integr_time"], 
                           Main.GrowthModels._format(model_info["model_parameters"]), 
                           jac=solver_info["jacobian_opt"]);
+        
+        t_end = model_info["integr_time"][2]
+        save_times = range(0, t_end, length=solver_info["n_save_points"])
         # call to solver
         sol = solve(prob, 
                     solver_info["solver_option"], 
@@ -439,7 +445,8 @@ function perturb_multi_params!(; perturb_info::Dict, model_info::Dict, solver_in
                     reltol=solver_info["reltol"], 
                     maxiters=solver_info["max_iters"], 
                     progress=solver_info["progress"], 
-                    isoutofdomain = solver_info["isoutofdomain"]);
+                    isoutofdomain = solver_info["isoutofdomain"],
+                    saveat = save_times);
 
 
         # map species to solutions
